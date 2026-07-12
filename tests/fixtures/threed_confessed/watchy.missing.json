@@ -1,0 +1,26 @@
+{
+  "board_file": "watchy/Watchy.kicad_pcb",
+  "board_id": "watchy",
+  "confessed_missing": [
+    "${KICAD6_3DMODEL_DIR}/Capacitor_SMD.3dshapes/C_0402_1005Metric.wrl",
+    "${KICAD6_3DMODEL_DIR}/Capacitor_SMD.3dshapes/C_0603_1608Metric.wrl",
+    "${KICAD6_3DMODEL_DIR}/Diode_SMD.3dshapes/D_SOD-123.wrl",
+    "${KICAD6_3DMODEL_DIR}/Diode_SMD.3dshapes/D_SOD-123F.wrl",
+    "${KICAD6_3DMODEL_DIR}/Inductor_SMD.3dshapes/L_0402_1005Metric.wrl",
+    "${KICAD6_3DMODEL_DIR}/Package_DFN_QFN.3dshapes/QFN-56-1EP_7x7mm_P0.4mm_EP5.6x5.6mm.wrl",
+    "${KICAD6_3DMODEL_DIR}/Package_LGA.3dshapes/LGA-12_2x2mm_P0.5mm.wrl",
+    "${KICAD6_3DMODEL_DIR}/Package_TO_SOT_SMD.3dshapes/SOT-23-5.wrl",
+    "${KICAD6_3DMODEL_DIR}/Package_TO_SOT_SMD.3dshapes/SOT-23.wrl",
+    "${KICAD6_3DMODEL_DIR}/Package_TO_SOT_SMD.3dshapes/SOT-666.wrl",
+    "${KICAD6_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0402_1005Metric.wrl",
+    "${KIPRJMOD}/3D/Crystal_4pin_2520.STEP",
+    "${KIPRJMOD}/3D/Display.step",
+    "${KIPRJMOD}/3D/EVQPU-LC-02K.STEP",
+    "${KIPRJMOD}/3D/FPC-24.stp",
+    "${KIPRJMOD}/3D/JST - SMD (R) - 2Pin - 1.25mm.step",
+    "${KIPRJMOD}/3D/PagerMotor.STEP",
+    "${KIPRJMOD}/3D/UDFN6_16x13.step"
+  ],
+  "confessed_missing_count": 18,
+  "note": "confessed-missing model refs for a HERMETIC STEP export against the klibs packages3D view (10.0.x, .step-only). Cross-checked by the klibs.resolver differential in run_threed_tests.py. .wrl refs: packages3D 10.0.x ships no .wrl twins; ${KIPRJMOD}/non-official libs: not in packages3D."
+}

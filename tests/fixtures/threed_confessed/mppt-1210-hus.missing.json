@@ -1,0 +1,25 @@
+{
+  "board_file": "libre-solar-mppt-1210-hus/kicad/mppt-1210-hus.kicad_pcb",
+  "board_id": "mppt-1210-hus",
+  "confessed_missing": [
+    "${KISYS3DMOD}/Capacitor_SMD.3dshapes/CP_Elec_8x6.2.wrl",
+    "${KISYS3DMOD}/Capacitor_THT.3dshapes/CP_Radial_D10.0mm_P5.00mm.wrl",
+    "${KISYS3DMOD}/Connector_JST.3dshapes/JST_XH_B02B-XH-A_1x02_P2.50mm_Vertical.wrl",
+    "${KISYS3DMOD}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x05_P2.54mm_Vertical.wrl",
+    "${KISYS3DMOD}/Connector_USB.3dshapes/USB_A_Wuerth_61400826021_Horizontal_Stacked.wrl",
+    "${KISYS3DMOD}/Inductor_SMD.3dshapes/L_1210_3225Metric.wrl",
+    "${KISYS3DMOD}/LED_SMD.3dshapes/LED_0603_1608Metric.wrl",
+    "${KISYS3DMOD}/LED_THT.3dshapes/LED_D3.0mm.wrl",
+    "${KISYS3DMOD}/LibreSolar.3dshapes/Bourns_SRN8040TA.stp",
+    "${KISYS3DMOD}/LibreSolar.3dshapes/DTMSS-27-H.STEP",
+    "${KISYS3DMOD}/LibreSolar.3dshapes/Keystone-3557-2_fuse.stp",
+    "${KISYS3DMOD}/LibreSolar.3dshapes/Phoenix_Contact_MKDS_5_2-9.5.stp",
+    "${KISYS3DMOD}/LibreSolar.3dshapes/Wuerth_WR-COM_USB-A_2x_61400826021.stp",
+    "${KISYS3DMOD}/LibreSolar.3dshapes/Wuerth_WR-MJ_6P6C_615006138421.stp",
+    "${KISYS3DMOD}/LibreSolar.3dshapes/Wuerth_WR-WTB_61201021621.stp",
+    "${KISYS3DMOD}/Package_QFP.3dshapes/LQFP-48_7x7mm_P0.5mm.wrl",
+    "${KISYS3DMOD}/Package_SO.3dshapes/SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.35x2.35mm.step"
+  ],
+  "confessed_missing_count": 17,
+  "note": "confessed-missing model refs for a HERMETIC STEP export against the klibs packages3D view (10.0.x, .step-only). Cross-checked by the klibs.resolver differential in run_threed_tests.py. .wrl refs: packages3D 10.0.x ships no .wrl twins; ${KIPRJMOD}/non-official libs: not in packages3D."
+}

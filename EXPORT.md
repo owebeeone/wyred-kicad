@@ -65,8 +65,18 @@ symbol libraries — hermetic):
 | `power_out` | `power_out` | exact |
 | `passive` | `passive` | exact |
 | `signal` | `bidirectional` | exact at L2 altitude (adapter maps all in/out/bidi → `signal`; L2 never had the direction) |
+| `logic_in` | `input` | **named lossy case**: collapses to `signal` on parse-back (adapter maps `input`→`signal`); a KiCad netlist does not carry logic *direction*. Same family as `signal`. |
+| `logic_out` | `output` | **named lossy case**: collapses to `signal` on parse-back (adapter maps `output`→`signal`); a KiCad netlist does not carry logic *direction*. Same family as `signal`. |
 | `ground` | `power_in` | **named lossy case**: KiCad has no ground pintype. Ground-ness survives round-trip via (a) pin NAME when it is in the adapter's `_GROUND_PIN_NAMES` (GND/VSS/AGND/DGND/PGND/GNDA/GNDD — true for the golden corpus) and (b) net kind from the net-name heuristic. A ground-role terminal whose name is NOT in that set round-trips as `power_in` — the differential must treat role drift on such terminals as a documented exclusion, listed per-terminal in the report, never silently. |
-| anything else | — | `KEXPORT_UNKNOWN_ROLE`, fail closed |
+| anything else (outside `schema.TERMINAL_ROLES`) | — | `KEXPORT_UNKNOWN_ROLE`, fail closed |
+
+> **Reconciliation note (added with the 1.2 build).** `logic_in`/`logic_out`
+> are members of `schema.TERMINAL_ROLES` and appear in the frozen corpus
+> (intent_08, intent_09), so they must map, not fail — consistent with the
+> proposal §2 definition of `KEXPORT_UNKNOWN_ROLE` ("a role *outside*
+> `TERMINAL_ROLES`"). The two rows above complete the table; "anything else"
+> means genuinely outside `TERMINAL_ROLES`. All seven `TERMINAL_ROLES` now have
+> an explicit mapping.
 
 ## 5. Nets and names
 
