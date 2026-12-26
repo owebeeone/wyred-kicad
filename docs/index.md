@@ -34,6 +34,9 @@ reference page:
 | `wyred_kicad.differential` | source L2 vs the round-trip's re-extraction → verdict | only to compare | [round-trip](roundtrip.md#the-differential-verdict) |
 | `wyred_kicad.fab` | laid-out board → DRC + gerbers + drill + pos, manifested | yes (loud-degrades) | [fab](fab.md) |
 | `wyred_kicad.threed` | board → STEP model + raytraced renders | yes (hard-fails) | [3D](threed.md) |
+| `wyred_kicad.scene` | laid-out board → geometry file for the 3D model | yes | [scene](scene.md) |
+| `wyred_kicad.layout_read` | laid-out board → three plain layout files | yes | [layout](layout.md) |
+| `wyred_kicad.layout_write` | three plain layout files → `.kicad_pcb` | yes | [layout](layout.md) |
 
 The structured report codes every tool can emit (the `KEXPORT_*` vocabulary)
 have a dedicated index: [KEXPORT codes](kexport-codes.md).

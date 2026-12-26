@@ -17,7 +17,9 @@ Pipeline (all cross-tool composition is subprocess-only):
      (KiCad-authored file, our neutral read-back).
   4. Second, fully-KiCad-authored read-back leg when ``kicad-cli`` is present:
      ``kicad-cli pcb export ipcd356`` (KiCad's own netlist-of-the-board).
-  5. Write ``<stem>.roundtrip.json`` recording both KiCad version pins
+  5. Write ``<stem>.scene.json`` (:mod:`scene`), the board's geometry, so every
+     board generated here can become an AnchorSCAD model in ``wyred-3d``.
+  6. Write ``<stem>.roundtrip.json`` recording both KiCad version pins
      (``kicad-cli version --format about`` and the bundled ``pcbnew.Version()``)
      and asserting they agree.
 
@@ -38,12 +40,14 @@ import json
 import os
 import subprocess
 import sys
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from wyred_kicad import __version__
 from wyred_kicad import boardbuild
 from wyred_kicad import kicad_adapter
 from wyred_kicad import pcb_extract
+from wyred_kicad import scene
 from wyred_kicad import schema
 
 ROUNDTRIP_TOOL = "wyred-kicad %s" % __version__
@@ -200,6 +204,20 @@ def roundtrip(net_path: str, out_dir: str) -> Dict[str, Any]:
     if cli is not None:
         d356 = os.path.join(out_dir, "%s.d356" % stem)
         report["ipcd356"] = _ipcd356(cli, board_path, d356)
+
+    # -- geometry for the AnchorSCAD model -----------------------------------
+    # Footprints synthesized here name no 3D models, so there is nothing for
+    # KiCad's 3D export to measure; the scene records the heights as unknown.
+    try:
+        report["scene"] = scene.write_scene(
+            Path(board_path), Path(out_dir), models=False).name
+    except scene.SceneError as exc:
+        report["notes"].append("board geometry FAILED: %s" % exc)
+        report["exit"] = 1
+        _write_json(report_path, report)
+        sys.stderr.write("wyred_kicad.roundtrip: board geometry FAILED for %s: %s\n"
+                         % (stem, exc))
+        return report
 
     report["exit"] = 0
     _write_json(report_path, report)
