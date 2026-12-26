@@ -170,7 +170,7 @@ class _Writer:
     def __init__(self, board: Any, layout: Any, footprints: Any) -> None:
         self.board, self.layout = board, layout
         _keys(board, "board", "format outline thickness layers sheet mask paste vias limits "
-              "checks areas_round_outward classes pairs", "about finish factory_origin")
+              "checks areas_round_outward classes pairs", "about finish factory_origin check_reasons")
         _keys(layout, "layout", "format inputs made_by parts tracks vias areas keepouts texts "
               "drawings")
         _keys(footprints, "footprints", "format footprints")
@@ -679,7 +679,7 @@ class _Writer:
         _keys(b["limits"], "board limits", " ".join(LIMITS))
         for i, c in enumerate(b["classes"]):
             where = "class %r" % (c.get("name", i) if isinstance(c, dict) else i)
-            _keys(c, where, "name nets " + " ".join(CLASS_KEYS))
+            _keys(c, where, "name nets " + " ".join(CLASS_KEYS), "neck")
             if (c["nets"] == "others") != (c["name"] == "Default"):
                 raise LayoutError('%s: the class named "Default", and only that one, has '
                                   'nets "others"' % where)
@@ -770,8 +770,8 @@ def write_board(board: Any, layout: Any, footprints: Any, name: str) -> Tuple[st
     try:
         writer = _Writer(board, layout, footprints)
         return writer.pcb(), writer.project(name)
-    except (AttributeError, TypeError, IndexError, ValueError) as exc:
-        raise LayoutError("a value has the wrong form: %s" % exc) from exc
+    except (AttributeError, TypeError, LookupError, ValueError) as exc:
+        raise LayoutError("a value is missing or has the wrong form: %r" % exc) from exc
 
 
 def fill(pcb: Path, cli: Optional[str] = None) -> None:

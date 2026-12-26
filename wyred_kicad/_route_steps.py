@@ -3,7 +3,11 @@
     _route_steps.py export BOARD DSN BARE
     _route_steps.py load BOARD SES OUT
     _route_steps.py repair BOARD REPORT OUT
-    _route_steps.py stitch BOARD OUT NET VIA HOLE SMALL_VIA SMALL_HOLE CLEARANCE
+    _route_steps.py widen BOARD OUT RULES
+    _route_steps.py stitch BOARD OUT NET RULES
+    _route_steps.py prune BOARD BEFORE REPORT OUT
+
+RULES is a JSON file: the limits and classes of the neutral board file.
 """
 import json
 import math
@@ -33,11 +37,22 @@ def export(board, dsn, bare):
             board.Delete(z)
     refill(board)
     pcbnew.SaveBoard(bare, board)
-    assert pcbnew.ExportSpecctraDSN(board, dsn), "KiCad could not write the router's input"
+    if not pcbnew.ExportSpecctraDSN(board, dsn):
+        sys.exit("KiCad could not write the router's input")
 
 
 def load(board, ses, out):
-    assert pcbnew.ImportSpecctraSES(board, ses), "KiCad could not read the router's result"
+    """Take over the router's result. Vias the board came with are kept, each once."""
+    own = [t.Duplicate() for t in board.GetTracks() if is_via(t) and t.IsLocked()]
+    if not pcbnew.ImportSpecctraSES(board, ses):
+        sys.exit("KiCad could not read the router's result")
+    places = {(v.GetPosition().x, v.GetPosition().y) for v in own}
+    for t in list(board.GetTracks()):
+        if is_via(t) and any(abs(t.GetPosition().x - x) < 200 and abs(t.GetPosition().y - y) < 200
+                             for x, y in places):
+            board.Delete(t)
+    for v in own:
+        board.Add(v)
     refill(board)
     pcbnew.SaveBoard(out, board)
 
@@ -51,6 +66,8 @@ def repair(board, report, out):
                     if i["description"].startswith(("Via", "Track"))]
     gone = 0
     for t in list(board.GetTracks()):
+        if t.IsLocked():
+            continue
         ends = [t.GetPosition()] if is_via(t) else [t.GetStart(), t.GetEnd()]
         if any(abs(pcbnew.ToMM(p.x) - x) < 0.02 and abs(pcbnew.ToMM(p.y) - y) < 0.02
                for p in ends for x, y in bad):
@@ -61,15 +78,96 @@ def repair(board, report, out):
     print("REMOVED %d" % gone)
 
 
-def stitch(board, out, net, via, hole, small_via, small_hole, clearance):
+def width_of(rules, net):
+    """The class of a signal: the one that names it, or else the usual one."""
+    return next((c for c in rules["classes"] if c["nets"] != "others" and net in c["nets"]),
+                next(c for c in rules["classes"] if c["nets"] == "others"))
+
+
+def widen(board, out, rules):
+    """Give every piece that the router drew too thin as much of its width as fits."""
+    rules = json.load(open(rules))
+    limits, done = rules["limits"], 0
+    pads = [p for f in board.GetFootprints() for p in f.Pads()]
+    tracks = list(board.GetTracks())
+    outlines = [d for d in board.GetDrawings() if d.GetLayer() == pcbnew.Edge_Cuts]
+    clearance = {}
+
+    def apart(net):
+        if net not in clearance:
+            clearance[net] = width_of(rules, net)["clearance"]
+        return clearance[net]
+
+    def fits(t, layer):
+        shape, code, own = t.GetEffectiveShape(layer), t.GetNetCode(), apart(t.GetNetname())
+        for q in tracks:
+            if q.GetNetCode() != code and q.IsOnLayer(layer) and shape.Collide(
+                    q.GetEffectiveShape(layer), MM(max(own, apart(q.GetNetname()))) + 1000):
+                return False
+        for p in pads:
+            if p.GetNetCode() == code and p.GetAttribute() != pcbnew.PAD_ATTRIB_NPTH:
+                continue
+            if p.IsOnLayer(layer) and shape.Collide(
+                    p.GetEffectiveShape(layer), MM(max(own, apart(p.GetNetname()))) + 1000):
+                return False
+            if p.HasHole() and shape.Collide(p.GetEffectiveHoleShape(),
+                                             MM(limits["hole_to_copper"]) + 1000):
+                return False
+        return not any(shape.Collide(d.GetEffectiveShape(), MM(limits["edge"]) + 1000)
+                       for d in outlines)
+
+    for t in tracks:
+        if is_via(t):
+            continue
+        want, have = MM(width_of(rules, t.GetNetname())["width"]), t.GetWidth()
+        if have >= want:
+            continue
+        layer, size = t.GetLayer(), want
+        while size > have:
+            t.SetWidth(size)
+            if fits(t, layer):
+                done += 1
+                break
+            size -= MM(0.025)
+        else:
+            t.SetWidth(have)
+    refill(board)
+    pcbnew.SaveBoard(out, board)
+    print("WIDENED %d" % done)
+
+
+def prune(board, before, report, out):
+    """Take out the added vias that KiCad rejected. BEFORE is the board without them."""
+    old = {(t.GetPosition().x, t.GetPosition().y)
+           for t in pcbnew.LoadBoard(before).GetTracks() if is_via(t)}
+    bad = [(i["pos"]["x"], i["pos"]["y"]) for v in json.load(open(report))["violations"]
+           if v["severity"] == "error" for i in v["items"] if i["description"].startswith("Via")]
+    gone = 0
+    for t in list(board.GetTracks()):
+        p = t.GetPosition()
+        if is_via(t) and (p.x, p.y) not in old and any(
+                abs(pcbnew.ToMM(p.x) - x) < 0.002 and abs(pcbnew.ToMM(p.y) - y) < 0.002
+                for x, y in bad):
+            board.Delete(t)
+            gone += 1
+    refill(board)
+    pcbnew.SaveBoard(out, board)
+    print("PRUNED %d" % gone)
+
+
+def stitch(board, out, net, rules):
     """Join pieces of a poured supply with vias, wherever nothing else is near."""
-    via, hole, small_via, small_hole, clearance = (
-        MM(float(x)) for x in (via, hole, small_via, small_hole, clearance))
+    rules = json.load(open(rules))
+    limits, usual = rules["limits"], width_of(rules, None)
+    via, hole, small_via, small_hole = (
+        MM(x) for x in (usual["via"], usual["via_hole"], limits["via"], limits["hole"]))
+    clearance = MM(max([limits["clearance"]] + [c["clearance"] for c in rules["classes"]]))
+    hole_gap, edge_gap = MM(limits["hole_to_copper"]), MM(max(limits["edge"], 0.25))
     refill(board)
     code = board.FindNet(net).GetNetCode()
     zones = [z for z in board.Zones() if z.GetNetCode() == code and not z.GetIsRuleArea()]
     pads = [p for f in board.GetFootprints() for p in f.Pads()]
-    box, holes_apart = board.GetBoardEdgesBoundingBox(), MM(0.25)
+    box, holes_apart = board.GetBoardEdgesBoundingBox(), MM(limits["hole_to_hole"])
     outer = (pcbnew.F_Cu, pcbnew.B_Cu)
     ring = [(0, 0)] + [(math.cos(a * math.pi / 4), math.sin(a * math.pi / 4)) for a in range(8)]
     added = []
@@ -84,19 +182,25 @@ def stitch(board, out, net, via, hole, small_via, small_hole, clearance):
             if is_via(t):
                 need = (drill + t.GetDrillValue()) // 2 + holes_apart
                 if t.GetNetCode() != code:
-                    need = max(need, half + t.GetWidth(pcbnew.F_Cu) // 2 + clearance)
+                    need = max(need, half + t.GetWidth(pcbnew.F_Cu) // 2 + clearance,
+                               half + t.GetDrillValue() // 2 + hole_gap,
+                               drill // 2 + t.GetWidth(pcbnew.F_Cu) // 2 + hole_gap)
                 if (t.GetPosition() - spot).EuclideanNorm() < need:
                     return False
-            elif t.GetNetCode() != code and t.HitTest(spot, half + clearance):
+            elif t.GetNetCode() != code and t.HitTest(
+                    spot, max(half + clearance, drill // 2 + hole_gap)):
                 return False
         for p in pads:                   # never in a pad: solder would run away into the hole
             apart = MM(0.1) if p.GetNetCode() == code else clearance
             if p.HitTest(spot, half + apart):
                 return False
-            if p.HasHole() and (p.GetPosition() - spot).EuclideanNorm() < (
-                    drill // 2 + max(p.GetDrillSize().x, p.GetDrillSize().y) // 2 + holes_apart):
-                return False
-        edge = half + MM(0.25)
+            if p.HasHole():
+                need = drill // 2 + holes_apart
+                if p.GetNetCode() != code or p.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH:
+                    need = max(need, half + hole_gap)
+                if p.GetEffectiveHoleShape().Collide(spot, need + 1000):
+                    return False
+        edge = half + edge_gap
         return (box.GetLeft() + edge < x < box.GetRight() - edge
                 and box.GetTop() + edge < y < box.GetBottom() - edge)
 
@@ -151,5 +255,6 @@ def stitch(board, out, net, via, hole, small_via, small_hole, clearance):
 
 if __name__ == "__main__":
     step, source, *rest = sys.argv[1:]
-    {"export": export, "load": load, "repair": repair, "stitch": stitch}[step](
+    {"export": export, "load": load, "repair": repair, "stitch": stitch,
+     "widen": widen, "prune": prune}[step](
         pcbnew.LoadBoard(source), *rest)
