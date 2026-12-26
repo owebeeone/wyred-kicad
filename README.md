@@ -15,5 +15,8 @@ turns it into an AnchorSCAD model.
 It lists what it leaves out, and stops on content it does not know.
 `python3 -m wyred_kicad.layout_write DIR/NAME --out DIR` writes `NAME.kicad_pcb` and
 `NAME.kicad_pro` from those three files alone; the same input gives the same bytes.
+`python3 -m wyred_kicad.route DIR/NAME --router PROGRAM` connects a board that has positions
+but no tracks, and checks it. See `docs/route.md`.
+
 `tests/run_layout_tests.py` (about 20 s) does the round trip on three real boards and
 compares the results. The formats are drafts.
